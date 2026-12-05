@@ -2,7 +2,6 @@ package fr.payguard;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
@@ -19,8 +18,10 @@ public class MoneyAnimation {
     public static void trigger(String from, String amount) {
         ENTRIES.add(new Entry(from, amount, System.currentTimeMillis()));
         MinecraftClient mc = MinecraftClient.getInstance();
-        mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.4f));
-        mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f));
+        if (mc.player != null) {
+            mc.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.4f);
+            mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+        }
     }
 
     private static int argb(float alpha, int r, int g, int b) {
@@ -41,21 +42,16 @@ public class MoneyAnimation {
         for (Entry e : ENTRIES) {
             long t = now - e.start();
 
-            // Glissement depuis le haut (ease-out)
             float slide = t < 400 ? 1f - (float) Math.pow(1f - t / 400f, 3) : 1f;
-            // Fondu de sortie
             float fade = t > DURATION - 600 ? (DURATION - t) / 600f : 1f;
-            // Petit "pulse" au début
             float pulse = t < 600 ? 1f + 0.15f * (float) Math.sin(t / 600f * Math.PI) : 1f;
 
             int x = (sw - pw) / 2;
             int y = (int) (-ph + slide * (ph + 10)) + i * (ph + 6);
 
-            // Cadre doré + fond
             ctx.fill(x - 1, y - 1, x + pw + 1, y + ph + 1, argb(fade, 255, 200, 40));
             ctx.fill(x, y, x + pw, y + ph, argb(fade * 0.85f, 20, 20, 20));
 
-            // Texte
             ctx.drawCenteredTextWithShadow(mc.textRenderer, Text.literal("Argent reçu !"),
                     sw / 2, y + 5, argb(fade, 85, 255, 85));
 
@@ -69,7 +65,6 @@ public class MoneyAnimation {
             ctx.drawCenteredTextWithShadow(mc.textRenderer, Text.literal("de " + e.from()),
                     sw / 2, y + 28, argb(fade, 170, 170, 170));
 
-            // Pièces qui tombent (première 1,6 s)
             if (t < 1600) {
                 for (int k = 0; k < 14; k++) {
                     float seed = (k * 37 % 100) / 100f;
